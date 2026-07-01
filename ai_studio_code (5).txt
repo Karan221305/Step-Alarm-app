@@ -1,0 +1,56 @@
+import 'package:flutter/material.dart';
+import 'package:alarm/alarm.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import '../models/alarm_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class AlarmProvider with ChangeNotifier {
+  late Box<AlarmModel> _alarmBox;
+  List<AlarmModel> get alarms => _alarmBox.values.toList();
+  int requiredSteps = 30;
+
+  AlarmProvider() {
+    _alarmBox = Hive.box<AlarmModel>('alarms');
+    _loadSettings();
+  }
+
+  Future<void> _loadSettings() async {
+    final prefs = await SharedPreferences.getInstance();
+    requiredSteps = prefs.getInt('req_steps') ?? 30;
+    notifyListeners();
+  }
+
+  Future<void> setRequiredSteps(int steps) async {
+    requiredSteps = steps;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('req_steps', steps);
+    notifyListeners();
+  }
+
+  Future<void> addAlarm(DateTime time, String label) async {
+    final id = DateTime.now().millisecondsSinceEpoch % 10000;
+    final alarm = AlarmModel(id: id, dateTime: time, label: label);
+    await _alarmBox.put(id, alarm);
+    
+    final alarmSettings = AlarmSettings(
+      id: id,
+      dateTime: time,
+      assetAudioPath: 'assets/sounds/alarm.mp3',
+      loopAudio: true,
+      vibrate: true,
+      fadeDuration: 3.0,
+      notificationTitle: 'Step Alarm: $label',
+      notificationBody: 'Wake up and walk!',
+      enableNotificationOnKill: true,
+    );
+    
+    await Alarm.set(alarmSettings: alarmSettings);
+    notifyListeners();
+  }
+
+  Future<void> deleteAlarm(int id) async {
+    await _alarmBox.delete(id);
+    await Alarm.stop(id);
+    notifyListeners();
+  }
+}

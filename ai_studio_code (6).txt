@@ -1,0 +1,74 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
+import '../providers/alarm_provider.dart';
+import 'settings_view.dart';
+import '../services/ad_service.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+
+class HomeView extends StatefulWidget {
+  @override
+  State<HomeView> createState() => _HomeViewState();
+}
+
+class _HomeViewState extends State<HomeView> {
+  BannerAd? _banner;
+
+  @override
+  void initState() {
+    super.initState();
+    AdService.loadBanner((ad) => setState(() => _banner = ad));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = Provider.of<AlarmProvider>(context);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Step Alarm"),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsView())),
+          )
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView.builder(
+              itemCount: provider.alarms.length,
+              itemBuilder: (context, index) {
+                final alarm = provider.alarms[index];
+                return ListTile(
+                  title: Text(DateFormat.Hm().format(alarm.dateTime), style: Theme.of(context).textTheme.headlineMedium),
+                  subtitle: Text(alarm.label),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete, color: Colors.redAccent),
+                    onPressed: () => provider.deleteAlarm(alarm.id),
+                  ),
+                );
+              },
+            ),
+          ),
+          if (_banner != null) 
+            SizedBox(height: 50, child: AdWidget(ad: _banner!)),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        label: const Text("Set Alarm"),
+        icon: const Icon(Icons.alarm_add),
+        onPressed: () async {
+          final time = await showTimePicker(context: context, initialTime: TimeOfDay.now());
+          if (time != null) {
+            final now = DateTime.now();
+            DateTime selected = DateTime(now.year, now.month, now.day, time.hour, time.minute);
+            if (selected.isBefore(now)) selected = selected.add(const Duration(days: 1));
+            provider.addAlarm(selected, "Wake up!");
+          }
+        },
+      ),
+    );
+  }
+}

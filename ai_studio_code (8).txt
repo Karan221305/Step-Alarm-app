@@ -1,0 +1,58 @@
+import 'package:flutter/material.dart';
+import 'package:alarm/alarm.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:provider/provider.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'models/alarm_model.dart';
+import 'providers/alarm_provider.dart';
+import 'views/home_view.dart';
+import 'views/ring_view.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  MobileAds.instance.initialize();
+  await Alarm.init();
+  await Hive.initFlutter();
+  Hive.registerAdapter(AlarmModelAdapter());
+  await Hive.openBox<AlarmModel>('alarms');
+
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AlarmProvider()),
+      ],
+      child: const StepAlarmApp(),
+    ),
+  );
+}
+
+class StepAlarmApp extends StatefulWidget {
+  const StepAlarmApp({super.key});
+
+  @override
+  State<StepAlarmApp> createState() => _StepAlarmAppState();
+}
+
+class _StepAlarmAppState extends State<StepAlarmApp> {
+  @override
+  void initState() {
+    super.initState();
+    // Listen for alarms triggering while app is in foreground/background
+    Alarm.ringStream.stream.listen((settings) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => RingView(alarmSettings: settings)),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Step Alarm',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.deepOrange, brightness: Brightness.dark),
+      home: HomeView(),
+    );
+  }
+}

@@ -1,0 +1,23 @@
+step_alarm/
+├── android/
+│   ├── app/
+│   │   ├── build.gradle
+│   │   └── src/main/AndroidManifest.xml
+│   └── build.gradle
+├── assets/
+│   └── sounds/
+│       └── alarm.mp3 (Place your file here)
+├── lib/
+│   ├── main.dart
+│   ├── models/
+│   │   ├── alarm_model.dart
+│   │   └── alarm_model.g.dart
+│   ├── providers/
+│   │   └── alarm_provider.dart
+│   ├── services/
+│   │   └── ad_service.dart
+│   ├── views/
+│   │   ├── home_view.dart
+│   │   ├── ring_view.dart
+│   │   └── settings_view.dart
+├── pubspec.yaml

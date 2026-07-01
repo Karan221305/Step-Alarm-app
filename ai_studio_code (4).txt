@@ -1,0 +1,27 @@
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'dart:io';
+
+class AdService {
+  static String get bannerAdUnitId {
+    if (Platform.isAndroid) {
+      return 'ca-app-pub-3940256099942544/6300978111'; // Test Banner
+    }
+    throw UnsupportedError("Unsupported platform");
+  }
+
+  static BannerAd? _bannerAd;
+
+  static void loadBanner(Function(BannerAd) onAdLoaded) {
+    _bannerAd = BannerAd(
+      adUnitId: bannerAdUnitId,
+      size: AdSize.banner,
+      request: const AdRequest(),
+      listener: BannerAdListener(
+        onAdLoaded: (ad) => onAdLoaded(ad as BannerAd),
+        onAdFailedToLoad: (ad, error) {
+          ad.dispose();
+        },
+      ),
+    )..load();
+  }
+}
